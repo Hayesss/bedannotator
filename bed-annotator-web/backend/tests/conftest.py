@@ -15,7 +15,8 @@ os.environ.setdefault("BED_ANNOTATOR_SESSION_SECRET", "test-session-secret")
 
 from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models.file import StoredFile  # noqa: E402
+from app.models.file import FileKind, StoredFile  # noqa: E402
+from app.models.job import Job, JobStatus  # noqa: E402
 from app.models.user import User  # noqa: E402
 
 
@@ -94,3 +95,56 @@ def authenticated_client(client: TestClient, active_user: User) -> TestClient:
 @pytest.fixture
 def file_records(db_session: Session) -> list[StoredFile]:
     return list(db_session.query(StoredFile).all())
+
+
+@pytest.fixture
+def stored_input_files(db_session: Session, active_user: User, tmp_path: Path) -> tuple[StoredFile, StoredFile]:
+    bed_path = tmp_path / "example.bed"
+    gtf_path = tmp_path / "example.gtf"
+    bed_bytes = b"chr1\t99\t120\tpeak1\nchr1\t1200\t1210\tpeak2\n"
+    gtf_bytes = (
+        b'chr1\tsrc\tgene\t100\t1500\t.\t+\t.\tgene_id "GENE1"; gene_name "Alpha";\n'
+        b'chr1\tsrc\texon\t100\t150\t.\t+\t.\tgene_id "GENE1"; transcript_id "TX1";\n'
+        b'chr1\tsrc\texon\t1300\t1350\t.\t+\t.\tgene_id "GENE1"; transcript_id "TX1";\n'
+    )
+    bed_path.write_bytes(bed_bytes)
+    gtf_path.write_bytes(gtf_bytes)
+
+    bed_file = StoredFile(
+        user_id=active_user.id,
+        kind=FileKind.BED,
+        original_name="example.bed",
+        stored_path=str(bed_path),
+        size_bytes=len(bed_bytes),
+        sha256=hashlib.sha256(bed_bytes).hexdigest(),
+    )
+    annotation_file = StoredFile(
+        user_id=active_user.id,
+        kind=FileKind.ANNOTATION,
+        original_name="example.gtf",
+        stored_path=str(gtf_path),
+        size_bytes=len(gtf_bytes),
+        sha256=hashlib.sha256(gtf_bytes).hexdigest(),
+    )
+    db_session.add_all([bed_file, annotation_file])
+    db_session.commit()
+    db_session.refresh(bed_file)
+    db_session.refresh(annotation_file)
+    return bed_file, annotation_file
+
+
+@pytest.fixture
+def queued_job(db_session: Session, active_user: User, stored_input_files: tuple[StoredFile, StoredFile]) -> Job:
+    bed_file, annotation_file = stored_input_files
+    job = Job(
+        user_id=active_user.id,
+        status=JobStatus.QUEUED,
+        bed_file_id=bed_file.id,
+        annotation_file_id=annotation_file.id,
+        promoter_upstream=2000,
+        promoter_downstream=500,
+    )
+    db_session.add(job)
+    db_session.commit()
+    db_session.refresh(job)
+    return job
