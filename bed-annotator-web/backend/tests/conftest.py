@@ -15,6 +15,7 @@ os.environ.setdefault("BED_ANNOTATOR_SESSION_SECRET", "test-session-secret")
 
 from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models.file import StoredFile  # noqa: E402
 from app.models.user import User  # noqa: E402
 
 
@@ -77,3 +78,19 @@ def corrupted_hash_user(db_session: Session) -> User:
     db_session.commit()
     db_session.refresh(user)
     return user
+
+
+@pytest.fixture
+def authenticated_client(client: TestClient, active_user: User) -> TestClient:
+    response = client.post(
+        "/api/auth/login",
+        json={"username": active_user.username, "password": "secret123"},
+    )
+
+    assert response.status_code == 200
+    return client
+
+
+@pytest.fixture
+def file_records(db_session: Session) -> list[StoredFile]:
+    return list(db_session.query(StoredFile).all())

@@ -6,6 +6,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_DATABASE_URL = f"sqlite:///{(DATA_DIR / 'bed_annotator_web.db').as_posix()}"
+DEFAULT_STORAGE_ROOT = DATA_DIR / "storage"
 
 
 def resolve_session_secret() -> str:

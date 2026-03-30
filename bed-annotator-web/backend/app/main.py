@@ -3,6 +3,7 @@ from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
 
 from app.api.auth import router as auth_router
+from app.api.files import router as files_router
 from app.config import settings
 
 
@@ -14,6 +15,7 @@ def create_app() -> FastAPI:
         session_cookie=settings.session_cookie_name,
     )
     app.include_router(auth_router)
+    app.include_router(files_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
