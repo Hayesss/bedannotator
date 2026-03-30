@@ -1,7 +1,10 @@
 backend/.venv/
-backend/app/__pycache__/
+backend/*.egg-info/
+backend/**/__pycache__/
+backend/**/*.py[cod]
+backend/data/*.db
 frontend/node_modules/
 frontend/dist/
 frontend/.npm-cache/
 .pixi/
-
+.pytest_cache/

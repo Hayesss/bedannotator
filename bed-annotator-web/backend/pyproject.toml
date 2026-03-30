@@ -9,6 +9,8 @@ description = "Backend for the BED Annotator web workspace"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115,<1",
+  "sqlalchemy>=2.0,<3",
+  "alembic>=1.13,<2",
   "uvicorn>=0.30,<1",
 ]
 
