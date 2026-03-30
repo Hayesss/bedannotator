@@ -26,3 +26,17 @@ class GeneRecord:
     end: int
     strand: str
     exons: list[ExonRecord]
+
+
+@dataclass(slots=True)
+class PeakAnnotation:
+    chrom: str
+    start: int
+    end: int
+    peak_name: str | None
+    region_class: str
+    nearest_gene_id: str | None
+    nearest_gene_name: str | None
+    nearest_gene_strand: str | None
+    distance_to_tss: int | None
+    overlapping_gene_count: int
