@@ -1,13 +1,28 @@
 from fastapi import FastAPI
+from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
 
+from app.api.auth import router as auth_router
+from app.config import settings
 
-app = FastAPI(title="BED Annotator Web API")
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="BED Annotator Web API")
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.session_secret,
+        session_cookie=settings.session_cookie_name,
+    )
+    app.include_router(auth_router)
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+app = create_app()
 
 
 def main() -> None:

@@ -11,6 +11,7 @@ nodejs = "20.*"
 [pypi-dependencies]
 bed-annotator-web-backend = { path = "backend", editable = true }
 pytest = ">=8.3,<9"
+httpx = ">=0.28,<1"
 
 [tasks]
 backend-dev = { cmd = "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000", cwd = "backend" }
