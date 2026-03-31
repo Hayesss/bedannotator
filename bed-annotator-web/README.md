@@ -1,83 +1,131 @@
 ﻿# BED Annotator Web
 
-> 本文件以 UTF-8 with BOM 保存，便于 Windows PowerShell 正确显示中文。
+一个面向本地或内网部署的 BED 注释 Web 工具。
 
-## 概览
+首版能力：
+- 用户登录
+- 上传单个 BED 文件
+- 上传单个 GTF/GFF3 文件
+- 创建注释任务
+- 查看任务列表
+- 查看任务详情与结果预览
 
-这是 BED Annotator Web 的最小化 Pixi 工作区骨架。
+## 当前状态
 
-- 后端只提供 `GET /health`
-- 前端只展示登录壳
-- 暂不包含任何注释逻辑
+当前已完成：
+- 后端认证、文件上传、Jobs API、BED/GTF/GFF3 解析、区域分类、结果导出
+- 前端登录页、任务列表页、新建任务页、任务详情页
+- `pixi` 统一管理 Python 与 Node 环境
 
-## 常用 Pixi 命令
+当前未完成：
+- 浏览器端的完整端到端自动化测试
+- 结果文件下载按钮
+- 批量任务
+
+## 开发联调
+
+### 1. 准备环境
 
 在项目根目录执行：
 
 ```bash
+pixi install
+```
+
+必须先配置后端会话密钥：
+
+```bash
+export BED_ANNOTATOR_SESSION_SECRET="replace-this-with-a-local-secret"
+```
+
+Windows PowerShell 可写成：
+
+```powershell
+$env:BED_ANNOTATOR_SESSION_SECRET="replace-this-with-a-local-secret"
+```
+
+### 2. 创建本地登录用户
+
+当前项目还没有注册页面。联调前先手动创建一个用户：
+
+```bash
+pixi run backend-create-user
+```
+
+脚本会交互式要求输入：
+- `username`
+- `password`
+
+### 3. 启动后端
+
+```bash
 pixi run backend-dev
+```
+
+默认地址：
+- `http://127.0.0.1:8000`
+
+健康检查：
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+预期返回：
+
+```json
+{"status":"ok"}
+```
+
+### 4. 启动前端
+
+新开一个终端，在项目根目录执行：
+
+```bash
 pixi run frontend-dev
-pixi run build
+```
+
+默认地址：
+- `http://127.0.0.1:5173`
+
+说明：
+- Vite 已代理 `/api` 和 `/health` 到 `http://127.0.0.1:8000`
+- 浏览器开发联调时不需要额外设置 `VITE_API_BASE`
+
+### 5. 联调路径
+
+建议按下面顺序验证：
+
+1. 打开前端登录页
+2. 使用刚创建的用户登录
+3. 进入任务列表页
+4. 进入“新建任务”页
+5. 选择 BED 与 GTF/GFF3 文件并提交
+6. 跳转到任务详情页
+7. 查看任务状态与结果预览
+
+## 常用命令
+
+```bash
+pixi run backend-dev
+pixi run backend-create-user
+pixi run frontend-dev
+pixi run backend-test
+pixi run frontend-build
 pixi run test
 ```
 
-- `backend-dev` 启动后端开发服务
-- `frontend-dev` 启动前端开发服务
-- `build` 执行前端构建
-- `test` 执行后端导入检查和前端构建检查
+命令说明：
+- `backend-dev`：启动 FastAPI 开发服务
+- `backend-create-user`：创建本地登录用户
+- `frontend-dev`：启动 Vite 开发服务
+- `backend-test`：运行全部后端测试
+- `frontend-build`：执行前端构建校验
+- `test`：执行后端测试与前端构建校验
 
-## 结构
+## 联调约束
 
-```text
-bed-annotator-web/
-├── pixi.toml
-├── .gitignore
-├── backend/
-│   ├── pyproject.toml
-│   └── app/
-│       ├── __init__.py
-│       └── main.py
-└── frontend/
-    ├── package.json
-    ├── package-lock.json
-    ├── tsconfig.json
-    ├── vite.config.ts
-    └── src/
-        ├── App.tsx
-        ├── main.tsx
-        └── styles.css
-```
-
-## 细节
-
-- `pixi.toml` 统一管理运行入口和环境依赖
-- `backend/pyproject.toml` 保留 Python 打包信息，并通过包发现配置让 `app` 可被导入和打包
-- `frontend/package.json` 只保留依赖声明，安装和执行入口都通过 Pixi 触发
-- `frontend/package-lock.json` 用于保证前端依赖可重复安装，Pixi 任务改用 `npm ci`
-- `.gitignore` 只排除生成物和缓存，避免本地环境污染仓库
-
-### 前置缺失检查
-
-在创建这些文件前，以下路径都不存在：
-
-```powershell
-if (Test-Path '.\pixi.toml') { 'pixi.toml: exists' } else { 'pixi.toml: missing' }
-if (Test-Path '.\backend\app\__init__.py') { 'backend/app/__init__.py: exists' } else { 'backend/app/__init__.py: missing' }
-if (Test-Path '.\frontend\tsconfig.json') { 'frontend/tsconfig.json: exists' } else { 'frontend/tsconfig.json: missing' }
-if (Test-Path '.\.gitignore') { '.gitignore: exists' } else { '.gitignore: missing' }
-if (Test-Path '.\frontend\package-lock.json') { 'frontend/package-lock.json: exists' } else { 'frontend/package-lock.json: missing' }
-```
-
-### 生成记录
-
-`frontend/package-lock.json` 是用下面的命令生成的：
-
-```bash
-npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-```
-
-### 验证记录
-
-- 后端 Pixi 任务尝试：`wsl.exe -d Ubuntu-22.04 bash -lc "cd /mnt/c/Users/Administrator/Documents/'New project'/.worktrees/bed-annotator-web/bed-annotator-web && ~/.pixi/bin/pixi run backend-test"`
-- 前端 Pixi 任务尝试：`wsl.exe -d Ubuntu-22.04 bash -lc "cd /mnt/c/Users/Administrator/Documents/'New project'/.worktrees/bed-annotator-web/bed-annotator-web && ~/.pixi/bin/pixi run frontend-build"`
-- 结果：当前 shell 环境里的 `wsl.exe` 直接返回 `-1`，并且只输出了乱码形式的帮助信息，所以没法继续验证 Pixi 本身。
+- 后端默认允许 `http://127.0.0.1:5173` 和 `http://localhost:5173`
+- 前端所有请求都携带 `credentials: "include"`
+- 如果前后端分开部署，可以通过 `VITE_API_BASE` 指定后端地址
+- 如果需要自定义跨域来源，可以设置 `BED_ANNOTATOR_CORS_ORIGINS`，多个来源用逗号分隔

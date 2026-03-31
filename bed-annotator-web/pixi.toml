@@ -14,8 +14,9 @@ pytest = ">=8.3,<9"
 httpx = ">=0.28,<1"
 
 [tasks]
-backend-dev = { cmd = "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000", cwd = "backend" }
-backend-test = { cmd = "pytest backend/tests/test_job_api.py -v", cwd = "." }
+backend-dev = { cmd = "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload", cwd = "backend" }
+backend-create-user = { cmd = "python -m app.bootstrap.create_user", cwd = "backend" }
+backend-test = { cmd = "pytest backend/tests -v", cwd = "." }
 frontend-dev = { cmd = "npm ci --no-audit --no-fund && npm exec vite -- --host 127.0.0.1 --port 5173", cwd = "frontend" }
 frontend-build = { cmd = "npm ci --no-audit --no-fund && npm exec vite build", cwd = "frontend" }
 frontend-test = { cmd = "npm ci --no-audit --no-fund && npm exec vite build", cwd = "frontend" }

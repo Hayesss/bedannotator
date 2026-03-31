@@ -1,6 +1,6 @@
 import type { FileKind, JobCreateInput, JobPreview, JobRecord, UploadedFile, UserSession } from "./types";
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "";
+const API_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE);
 
 export class ApiError extends Error {
   status: number;
@@ -9,6 +9,13 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+function normalizeApiBase(value: string | undefined): string {
+  if (!value) {
+    return "";
+  }
+  return value.endsWith("/") ? value.slice(0, -1) : value;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
