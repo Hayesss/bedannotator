@@ -1,3 +1,7 @@
+from pathlib import Path
+
+from sqlalchemy import select
+
 from app.models.annotation_reference import AnnotationReference
 from app.models.job import Job
 
@@ -50,3 +54,25 @@ def test_list_annotation_references_returns_only_active_rows(client, db_session)
     payload = response.json()
     assert len(payload) == 1
     assert payload[0]["name"] == "hg38-v1"
+
+
+def test_import_annotation_creates_reference_and_copies_file(tmp_path, db_session):
+    from app.bootstrap.import_annotation import import_annotation
+
+    source_path = tmp_path / "example.gtf"
+    source_path.write_text('chr1\tsrc\tgene\t1\t10\t.\t+\t.\tgene_id "GENE1";\n', encoding="utf-8")
+    annotation_dir = tmp_path / "annotations"
+
+    exit_code = import_annotation(
+        name="hg38-v1",
+        species="human",
+        genome_build="hg38",
+        file_path=source_path,
+        session_factory=lambda: db_session,
+        annotation_dir=annotation_dir,
+    )
+
+    assert exit_code == 0
+    row = db_session.execute(select(AnnotationReference).where(AnnotationReference.name == "hg38-v1")).scalar_one()
+    assert Path(row.stored_path).is_file()
+    assert row.source_filename == "example.gtf"

@@ -7,6 +7,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_DATABASE_URL = f"sqlite:///{(DATA_DIR / 'bed_annotator_web.db').as_posix()}"
 DEFAULT_STORAGE_ROOT = DATA_DIR / "storage"
+DEFAULT_ANNOTATION_ROOT = DATA_DIR / "annotations"
 
 
 def resolve_session_secret() -> str:
@@ -40,6 +41,7 @@ class Settings:
     session_secret: str = field(default_factory=resolve_session_secret)
     session_cookie_name: str = "bed_annotator_session"
     cors_origins: tuple[str, ...] = field(default_factory=resolve_cors_origins)
+    annotation_root: Path = DEFAULT_ANNOTATION_ROOT
 
 
 settings = Settings()

@@ -17,6 +17,7 @@ httpx = ">=0.28,<1"
 backend-dev = { cmd = "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload", cwd = "backend" }
 backend-prod = { cmd = "python -m uvicorn app.main:create_production_app --factory --host 0.0.0.0 --port 8000", cwd = "backend" }
 backend-create-user = { cmd = "python -m app.bootstrap.create_user", cwd = "backend" }
+annotation-import = { cmd = "python -m app.bootstrap.import_annotation", cwd = "backend" }
 backend-test = { cmd = "pytest backend/tests -v", cwd = "." }
 frontend-dev = { cmd = "npm ci --no-audit --no-fund && npm exec vite -- --host 127.0.0.1 --port 5173", cwd = "frontend" }
 frontend-build = { cmd = "npm ci --no-audit --no-fund && npm exec vite build", cwd = "frontend" }
