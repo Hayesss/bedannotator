@@ -22,6 +22,39 @@
 - 结果文件下载按钮
 - 批量任务
 
+## 项目结构
+
+```text
+bed-annotator-web/
+├── pixi.toml
+├── README.md
+├── backend/
+│   ├── pyproject.toml
+│   ├── app/
+│   │   ├── api/
+│   │   ├── annotation/
+│   │   ├── auth/
+│   │   ├── bootstrap/
+│   │   ├── jobs/
+│   │   ├── models/
+│   │   └── schemas/
+│   └── tests/
+└── frontend/
+    ├── package.json
+    ├── vite.config.ts
+    └── src/
+        ├── components/
+        ├── lib/
+        └── pages/
+```
+
+说明：
+- `backend/app/api` 负责认证、文件上传和任务接口
+- `backend/app/annotation` 负责 BED/GTF/GFF3 解析、索引、分类和导出
+- `backend/app/bootstrap` 负责本地开发辅助脚本
+- `frontend/src/pages` 负责登录、任务列表、新建任务和任务详情页面
+- `frontend/src/lib` 负责 API 调用和会话状态
+
 ## 开发联调
 
 ### 1. 准备环境
@@ -129,3 +162,15 @@ pixi run test
 - 前端所有请求都携带 `credentials: "include"`
 - 如果前后端分开部署，可以通过 `VITE_API_BASE` 指定后端地址
 - 如果需要自定义跨域来源，可以设置 `BED_ANNOTATOR_CORS_ORIGINS`，多个来源用逗号分隔
+
+## 验证记录
+
+当前已完成的验证：
+- `pixi run backend-test`
+- `pixi run frontend-build`
+- `pixi run test`
+
+最近一次验证预期：
+- 后端测试全部通过
+- 前端生产构建通过
+- 聚合测试任务通过
