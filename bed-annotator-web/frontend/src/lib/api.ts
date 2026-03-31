@@ -1,4 +1,12 @@
-import type { FileKind, JobCreateInput, JobPreview, JobRecord, UploadedFile, UserSession } from "./types";
+import type {
+  AnnotationReference,
+  FileKind,
+  JobCreateInput,
+  JobPreview,
+  JobRecord,
+  UploadedFile,
+  UserSession,
+} from "./types";
 
 const API_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE);
 
@@ -63,22 +71,56 @@ export async function me(): Promise<UserSession> {
 }
 
 export async function uploadFile(kind: FileKind, file: File): Promise<UploadedFile> {
+  return uploadFileWithProgress(kind, file, () => {});
+}
+
+export async function uploadFileWithProgress(
+  kind: FileKind,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<UploadedFile> {
   const formData = new FormData();
   formData.append("kind", kind);
   formData.append("file", file);
 
-  const response = await fetch(`${API_BASE}/api/files/upload`, {
-    method: "POST",
-    body: formData,
-    credentials: "include",
+  return await new Promise<UploadedFile>((resolve, reject) => {
+    const requestHandle = new XMLHttpRequest();
+    requestHandle.open("POST", `${API_BASE}/api/files/upload`);
+    requestHandle.withCredentials = true;
+    requestHandle.upload.onprogress = (event) => {
+      if (!event.lengthComputable) {
+        return;
+      }
+
+      onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    requestHandle.onload = () => {
+      if (requestHandle.status >= 200 && requestHandle.status < 300) {
+        onProgress(100);
+        resolve(JSON.parse(requestHandle.responseText) as UploadedFile);
+        return;
+      }
+
+      reject(new ApiError(readXhrErrorMessage(requestHandle), requestHandle.status));
+    };
+    requestHandle.onerror = () => {
+      reject(new ApiError("Upload failed", 0));
+    };
+    requestHandle.send(formData);
   });
+}
 
-  if (!response.ok) {
-    const message = await readErrorMessage(response);
-    throw new ApiError(message, response.status);
+function readXhrErrorMessage(requestHandle: XMLHttpRequest): string {
+  try {
+    const payload = JSON.parse(requestHandle.responseText) as { detail?: string };
+    return payload.detail ?? `Request failed with status ${requestHandle.status}`;
+  } catch {
+    return `Request failed with status ${requestHandle.status}`;
   }
+}
 
-  return (await response.json()) as UploadedFile;
+export async function listAnnotationReferences(): Promise<AnnotationReference[]> {
+  return request<AnnotationReference[]>("/api/annotation-references");
 }
 
 export async function createJob(input: JobCreateInput): Promise<JobRecord> {

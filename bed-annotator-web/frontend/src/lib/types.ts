@@ -14,10 +14,18 @@ export type UploadedFile = {
   sha256: string;
 };
 
+export type AnnotationReference = {
+  id: number;
+  name: string;
+  species: string;
+  genome_build: string;
+};
+
 export type JobRecord = {
   id: number;
   status: string;
   bed_file_id: number | null;
+  annotation_reference_id: number | null;
   annotation_file_id: number | null;
   result_file_id: number | null;
   summary_file_id: number | null;
@@ -33,7 +41,7 @@ export type JobPreview = {
 
 export type JobCreateInput = {
   bed_file_id: number;
-  annotation_file_id: number;
+  annotation_reference_id: number;
   promoter_upstream: number;
   promoter_downstream: number;
 };
