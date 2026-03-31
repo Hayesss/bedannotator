@@ -1,9 +1,9 @@
 :root {
   color-scheme: light;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   background:
-    radial-gradient(circle at top, #f6efe5 0%, #efe5d4 38%, #d9ccb7 100%);
-  color: #1f1a17;
+    radial-gradient(circle at top left, #f7f0e3 0%, #eadfc8 42%, #d4c2a6 100%);
+  color: #211811;
 }
 
 * {
@@ -21,72 +21,194 @@ body {
   min-height: 100vh;
 }
 
-.shell {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
+button,
+input {
+  font: inherit;
 }
 
-.login-panel {
-  width: min(100%, 440px);
+button {
+  border: 0;
+  border-radius: 14px;
+  padding: 13px 18px;
+  font-weight: 700;
+  color: #fff9f1;
+  background: linear-gradient(135deg, #7c5538, #5f3c27);
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.secondary-button {
+  background: rgba(255, 251, 246, 0.85);
+  color: #4a3526;
+  border: 1px solid rgba(74, 53, 38, 0.18);
+}
+
+.text-button {
+  padding: 0;
+  background: transparent;
+  color: #7c5538;
+}
+
+.page-shell {
+  min-height: 100vh;
   padding: 32px;
-  border: 1px solid rgba(31, 26, 23, 0.12);
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: end;
+}
+
+.page-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.panel {
+  border: 1px solid rgba(33, 24, 17, 0.12);
   border-radius: 24px;
+  padding: 24px;
   background: rgba(255, 251, 246, 0.9);
-  box-shadow: 0 24px 80px rgba(74, 56, 39, 0.16);
-  backdrop-filter: blur(10px);
+  box-shadow: 0 24px 80px rgba(74, 56, 39, 0.14);
+  backdrop-filter: blur(8px);
+}
+
+.panel-narrow {
+  width: min(100%, 460px);
+  justify-self: center;
 }
 
 .eyebrow {
-  margin: 0 0 12px;
-  font-size: 0.8rem;
+  margin: 0 0 10px;
+  font-size: 0.78rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #7c5b42;
 }
 
-h1 {
+h1,
+h2 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  line-height: 1.05;
+}
+
+h1 {
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1.02;
+}
+
+h2 {
+  margin-bottom: 16px;
+  font-size: 1.2rem;
 }
 
 .lede {
-  margin: 12px 0 24px;
-  line-height: 1.5;
+  margin: 10px 0 0;
+  line-height: 1.6;
   color: #5f5047;
 }
 
-.login-form {
+.stack-form {
   display: grid;
   gap: 16px;
 }
 
-.login-form label {
+.stack-form label,
+.file-field {
   display: grid;
   gap: 8px;
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 600;
 }
 
-.login-form input {
-  border: 1px solid rgba(31, 26, 23, 0.18);
+.stack-form input,
+.file-field input {
+  border: 1px solid rgba(33, 24, 17, 0.15);
   border-radius: 14px;
-  padding: 14px 16px;
-  font: inherit;
+  padding: 13px 14px;
   background: #fff;
 }
 
-.login-form button {
-  margin-top: 8px;
-  border: 0;
-  border-radius: 14px;
-  padding: 14px 18px;
-  font: inherit;
-  font-weight: 700;
-  color: #fffaf4;
-  background: linear-gradient(135deg, #7f5539, #5f3b26);
-  cursor: pointer;
+.file-field strong {
+  font-size: 0.9rem;
+  color: #6f5d50;
 }
 
+.two-column {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-grid p {
+  margin: 6px 0 0;
+  color: #5f5047;
+}
+
+.table-card {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(33, 24, 17, 0.1);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.data-table th {
+  font-size: 0.83rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7c5b42;
+}
+
+.form-error {
+  margin: 0;
+  color: #a63c2d;
+  font-weight: 600;
+}
+
+.empty-state {
+  margin: 0;
+  color: #65594f;
+}
+
+@media (max-width: 860px) {
+  .page-shell {
+    padding: 20px;
+  }
+
+  .page-header,
+  .detail-grid,
+  .two-column {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .page-header {
+    align-items: start;
+  }
+}
