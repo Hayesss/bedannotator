@@ -148,3 +148,38 @@ def queued_job(db_session: Session, active_user: User, stored_input_files: tuple
     db_session.commit()
     db_session.refresh(job)
     return job
+
+
+@pytest.fixture
+def succeeded_job(db_session: Session, queued_job: Job) -> Job:
+    from app.jobs.runner import run_job
+
+    run_job(queued_job.id, db_session)
+    db_session.refresh(queued_job)
+    return queued_job
+
+
+@pytest.fixture
+def other_user(db_session: Session) -> User:
+    user = User(username="mallory", password_hash=_hash_password("secret123"), is_active=True)
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def other_user_job(db_session: Session, other_user: User, stored_input_files: tuple[StoredFile, StoredFile]) -> Job:
+    bed_file, annotation_file = stored_input_files
+    job = Job(
+        user_id=other_user.id,
+        status=JobStatus.QUEUED,
+        bed_file_id=bed_file.id,
+        annotation_file_id=annotation_file.id,
+        promoter_upstream=2000,
+        promoter_downstream=500,
+    )
+    db_session.add(job)
+    db_session.commit()
+    db_session.refresh(job)
+    return job

@@ -17,6 +17,61 @@ def test_sqlite_connections_enable_foreign_keys():
     assert pragma_value == 1
 
 
+def test_create_job_returns_queued_status(authenticated_client, stored_input_files):
+    bed_file, annotation_file = stored_input_files
+
+    response = authenticated_client.post(
+        "/api/jobs",
+        json={
+            "bed_file_id": bed_file.id,
+            "annotation_file_id": annotation_file.id,
+            "promoter_upstream": 2000,
+            "promoter_downstream": 500,
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "queued"
+
+
+def test_list_jobs_returns_only_current_user_jobs(authenticated_client, queued_job):
+    response = authenticated_client.get("/api/jobs")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload) >= 1
+    assert payload[0]["id"] == queued_job.id
+
+
+def test_get_job_returns_job_detail(authenticated_client, queued_job):
+    response = authenticated_client.get(f"/api/jobs/{queued_job.id}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == queued_job.id
+
+
+def test_create_job_rejects_wrong_file_kinds(authenticated_client, stored_input_files):
+    bed_file, _annotation_file = stored_input_files
+
+    response = authenticated_client.post(
+        "/api/jobs",
+        json={
+            "bed_file_id": bed_file.id,
+            "annotation_file_id": bed_file.id,
+            "promoter_upstream": 2000,
+            "promoter_downstream": 500,
+        },
+    )
+
+    assert response.status_code == 400
+
+
+def test_get_job_returns_404_for_other_users_job(authenticated_client, other_user_job):
+    response = authenticated_client.get(f"/api/jobs/{other_user_job.id}")
+
+    assert response.status_code == 404
+
+
 def test_run_job_marks_status_and_creates_result_files(db_session, queued_job):
     from app.jobs.runner import run_job
     from app.models.file import StoredFile
