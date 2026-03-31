@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
 
+from app.api.annotation_references import router as annotation_references_router
 from app.api.auth import router as auth_router
 from app.api.files import router as files_router
 from app.api.jobs import router as jobs_router
@@ -30,6 +31,7 @@ def create_app(frontend_dist: Path | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.include_router(annotation_references_router)
     app.include_router(auth_router)
     app.include_router(files_router)
     app.include_router(jobs_router)
