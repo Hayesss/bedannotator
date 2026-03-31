@@ -1,0 +1,4 @@
+interface:
+  display_name: "Peakachu Hi-C Analysis"
+  short_description: "Peakachu workflows for Hi-C loop analysis"
+  default_prompt: "Use $peakachu-hic-analysis to plan or execute a Peakachu-based Hi-C loop analysis workflow."
