@@ -12,6 +12,7 @@ from app.annotation.parser_bed import parse_bed
 from app.annotation.parser_gff3 import parse_gff3
 from app.annotation.parser_gtf import parse_gtf
 from app.jobs.service import create_result_file_record
+from app.models.annotation_reference import AnnotationReference
 from app.models.file import FileKind, StoredFile
 from app.models.job import Job, JobStatus
 from app.storage.paths import resolve_storage_root
@@ -23,9 +24,20 @@ def run_job(job_id: int, db: Session) -> None:
         raise ValueError(f"Job {job_id} does not exist")
 
     bed_file = db.get(StoredFile, job.bed_file_id)
-    annotation_file = db.get(StoredFile, job.annotation_file_id)
-    if bed_file is None or annotation_file is None:
+    if bed_file is None:
         raise ValueError(f"Job {job_id} is missing input files")
+
+    annotation_path: Path
+    if job.annotation_reference_id is not None:
+        annotation_reference = db.get(AnnotationReference, job.annotation_reference_id)
+        if annotation_reference is None:
+            raise ValueError("Annotation reference not found")
+        annotation_path = Path(annotation_reference.stored_path)
+    else:
+        annotation_file = db.get(StoredFile, job.annotation_file_id)
+        if annotation_file is None:
+            raise ValueError(f"Job {job_id} is missing input files")
+        annotation_path = Path(annotation_file.stored_path)
 
     job.status = JobStatus.RUNNING
     job.started_at = datetime.now(timezone.utc)
@@ -37,7 +49,7 @@ def run_job(job_id: int, db: Session) -> None:
     try:
         annotations = _build_annotations(
             bed_path=Path(bed_file.stored_path),
-            annotation_path=Path(annotation_file.stored_path),
+            annotation_path=annotation_path,
             promoter_upstream=job.promoter_upstream,
             promoter_downstream=job.promoter_downstream,
         )

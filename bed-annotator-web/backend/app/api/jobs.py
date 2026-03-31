@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user
 from app.db import get_db
+from app.models.annotation_reference import AnnotationReference
 from app.models.file import FileKind, StoredFile
 from app.models.job import Job, JobStatus
 from app.models.user import User
@@ -25,20 +26,18 @@ def create_job(
     db: Session = Depends(get_db),
 ) -> JobResponse:
     bed_file = _owned_file_or_404(db, payload.bed_file_id, current_user.id)
-    annotation_file = _owned_file_or_404(db, payload.annotation_file_id, current_user.id)
     if bed_file.kind != FileKind.BED:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="bed_file_id must reference a BED file")
-    if annotation_file.kind != FileKind.ANNOTATION:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="annotation_file_id must reference an annotation file",
-        )
+
+    annotation_reference = db.get(AnnotationReference, payload.annotation_reference_id)
+    if annotation_reference is None or not annotation_reference.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Annotation reference not found")
 
     job = Job(
         user_id=current_user.id,
         status=JobStatus.QUEUED,
         bed_file_id=bed_file.id,
-        annotation_file_id=annotation_file.id,
+        annotation_reference_id=annotation_reference.id,
         promoter_upstream=payload.promoter_upstream,
         promoter_downstream=payload.promoter_downstream,
     )
@@ -112,6 +111,7 @@ def _job_response(job: Job) -> JobResponse:
         id=job.id,
         status=job.status.value,
         bed_file_id=job.bed_file_id,
+        annotation_reference_id=job.annotation_reference_id,
         annotation_file_id=job.annotation_file_id,
         result_file_id=job.result_file_id,
         summary_file_id=job.summary_file_id,

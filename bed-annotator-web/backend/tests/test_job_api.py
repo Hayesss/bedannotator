@@ -17,14 +17,14 @@ def test_sqlite_connections_enable_foreign_keys():
     assert pragma_value == 1
 
 
-def test_create_job_returns_queued_status(authenticated_client, stored_input_files):
-    bed_file, annotation_file = stored_input_files
+def test_create_job_returns_queued_status(authenticated_client, stored_input_files, annotation_reference):
+    bed_file, _annotation_file = stored_input_files
 
     response = authenticated_client.post(
         "/api/jobs",
         json={
             "bed_file_id": bed_file.id,
-            "annotation_file_id": annotation_file.id,
+            "annotation_reference_id": annotation_reference.id,
             "promoter_upstream": 2000,
             "promoter_downstream": 500,
         },
@@ -32,6 +32,7 @@ def test_create_job_returns_queued_status(authenticated_client, stored_input_fil
 
     assert response.status_code == 201
     assert response.json()["status"] == "queued"
+    assert response.json()["annotation_reference_id"] == annotation_reference.id
 
 
 def test_list_jobs_returns_only_current_user_jobs(authenticated_client, queued_job):
@@ -50,20 +51,20 @@ def test_get_job_returns_job_detail(authenticated_client, queued_job):
     assert response.json()["id"] == queued_job.id
 
 
-def test_create_job_rejects_wrong_file_kinds(authenticated_client, stored_input_files):
+def test_create_job_rejects_missing_annotation_reference(authenticated_client, stored_input_files):
     bed_file, _annotation_file = stored_input_files
 
     response = authenticated_client.post(
         "/api/jobs",
         json={
             "bed_file_id": bed_file.id,
-            "annotation_file_id": bed_file.id,
+            "annotation_reference_id": 999999,
             "promoter_upstream": 2000,
             "promoter_downstream": 500,
         },
     )
 
-    assert response.status_code == 400
+    assert response.status_code == 404
 
 
 def test_get_job_returns_404_for_other_users_job(authenticated_client, other_user_job):

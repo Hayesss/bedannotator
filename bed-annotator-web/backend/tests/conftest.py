@@ -15,6 +15,7 @@ os.environ.setdefault("BED_ANNOTATOR_SESSION_SECRET", "test-session-secret")
 
 from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models.annotation_reference import AnnotationReference  # noqa: E402
 from app.models.file import FileKind, StoredFile  # noqa: E402
 from app.models.job import Job, JobStatus  # noqa: E402
 from app.models.user import User  # noqa: E402
@@ -134,13 +135,44 @@ def stored_input_files(db_session: Session, active_user: User, tmp_path: Path) -
 
 
 @pytest.fixture
-def queued_job(db_session: Session, active_user: User, stored_input_files: tuple[StoredFile, StoredFile]) -> Job:
-    bed_file, annotation_file = stored_input_files
+def annotation_reference(db_session: Session, tmp_path: Path) -> AnnotationReference:
+    annotation_path = tmp_path / "reference.gtf"
+    annotation_bytes = (
+        b'chr1\tsrc\tgene\t100\t1500\t.\t+\t.\tgene_id "GENE1"; gene_name "Alpha";\n'
+        b'chr1\tsrc\texon\t100\t150\t.\t+\t.\tgene_id "GENE1"; transcript_id "TX1";\n'
+        b'chr1\tsrc\texon\t1300\t1350\t.\t+\t.\tgene_id "GENE1"; transcript_id "TX1";\n'
+    )
+    annotation_path.write_bytes(annotation_bytes)
+
+    row = AnnotationReference(
+        name="hg38-v1",
+        species="human",
+        genome_build="hg38",
+        source_filename="reference.gtf",
+        stored_path=str(annotation_path),
+        file_size=len(annotation_bytes),
+        sha256=hashlib.sha256(annotation_bytes).hexdigest(),
+        is_active=True,
+    )
+    db_session.add(row)
+    db_session.commit()
+    db_session.refresh(row)
+    return row
+
+
+@pytest.fixture
+def queued_job(
+    db_session: Session,
+    active_user: User,
+    stored_input_files: tuple[StoredFile, StoredFile],
+    annotation_reference: AnnotationReference,
+) -> Job:
+    bed_file, _annotation_file = stored_input_files
     job = Job(
         user_id=active_user.id,
         status=JobStatus.QUEUED,
         bed_file_id=bed_file.id,
-        annotation_file_id=annotation_file.id,
+        annotation_reference_id=annotation_reference.id,
         promoter_upstream=2000,
         promoter_downstream=500,
     )
@@ -169,13 +201,18 @@ def other_user(db_session: Session) -> User:
 
 
 @pytest.fixture
-def other_user_job(db_session: Session, other_user: User, stored_input_files: tuple[StoredFile, StoredFile]) -> Job:
-    bed_file, annotation_file = stored_input_files
+def other_user_job(
+    db_session: Session,
+    other_user: User,
+    stored_input_files: tuple[StoredFile, StoredFile],
+    annotation_reference: AnnotationReference,
+) -> Job:
+    bed_file, _annotation_file = stored_input_files
     job = Job(
         user_id=other_user.id,
         status=JobStatus.QUEUED,
         bed_file_id=bed_file.id,
-        annotation_file_id=annotation_file.id,
+        annotation_reference_id=annotation_reference.id,
         promoter_upstream=2000,
         promoter_downstream=500,
     )
