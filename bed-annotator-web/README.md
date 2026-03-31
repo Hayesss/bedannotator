@@ -1,8 +1,40 @@
-﻿# BED Annotator Web
+# BED Annotator Web
 
 一个面向本地或内网部署的 BED 注释 Web 工具。
 
-首版能力：
+## 最短路径
+
+### 开发启动
+
+```bash
+pixi install
+export BED_ANNOTATOR_SESSION_SECRET="replace-this-with-a-local-secret"
+pixi run dev
+```
+
+开发入口：
+- 前端：`http://127.0.0.1:5173`
+- 后端：`http://127.0.0.1:8000`
+
+### 生产启动
+
+```bash
+pixi install
+export BED_ANNOTATOR_SESSION_SECRET="replace-this-with-a-local-secret"
+pixi run build
+pixi run backend-prod
+```
+
+生产入口：
+- 单服务地址：`http://服务器IP:8000`
+
+说明：
+- `backend-prod` 会直接托管前端构建产物
+- 不再依赖 `nginx` 才能跑起来
+- 前端路由会回退到 `index.html`
+
+## 当前能力
+
 - 用户登录
 - 上传单个 BED 文件
 - 上传单个 GTF/GFF3 文件
@@ -10,17 +42,38 @@
 - 查看任务列表
 - 查看任务详情与结果预览
 
-## 当前状态
+## 常用命令
 
-当前已完成：
-- 后端认证、文件上传、Jobs API、BED/GTF/GFF3 解析、区域分类、结果导出
-- 前端登录页、任务列表页、新建任务页、任务详情页
-- `pixi` 统一管理 Python 与 Node 环境
+```bash
+pixi run dev
+pixi run backend-dev
+pixi run backend-prod
+pixi run backend-create-user
+pixi run frontend-build
+pixi run backend-test
+pixi run test
+```
 
-当前未完成：
-- 浏览器端的完整端到端自动化测试
-- 结果文件下载按钮
-- 批量任务
+命令说明：
+- `dev`：一条命令同时启动前后端开发服务
+- `backend-dev`：仅启动后端开发服务
+- `backend-prod`：以单服务方式启动生产模式
+- `backend-create-user`：创建本地登录用户
+- `frontend-build`：生成前端生产构建产物
+- `backend-test`：运行全部后端测试
+- `test`：运行后端测试与前端构建校验
+
+## 首次使用
+
+当前项目没有注册页。第一次使用前先创建用户：
+
+```bash
+pixi run backend-create-user
+```
+
+脚本会要求输入：
+- `username`
+- `password`
 
 ## 项目结构
 
@@ -43,134 +96,16 @@ bed-annotator-web/
     ├── package.json
     ├── vite.config.ts
     └── src/
-        ├── components/
-        ├── lib/
-        └── pages/
 ```
 
-说明：
-- `backend/app/api` 负责认证、文件上传和任务接口
-- `backend/app/annotation` 负责 BED/GTF/GFF3 解析、索引、分类和导出
-- `backend/app/bootstrap` 负责本地开发辅助脚本
-- `frontend/src/pages` 负责登录、任务列表、新建任务和任务详情页面
-- `frontend/src/lib` 负责 API 调用和会话状态
+## 验证
 
-## 开发联调
-
-### 1. 准备环境
-
-在项目根目录执行：
-
-```bash
-pixi install
-```
-
-必须先配置后端会话密钥：
-
-```bash
-export BED_ANNOTATOR_SESSION_SECRET="replace-this-with-a-local-secret"
-```
-
-Windows PowerShell 可写成：
-
-```powershell
-$env:BED_ANNOTATOR_SESSION_SECRET="replace-this-with-a-local-secret"
-```
-
-### 2. 创建本地登录用户
-
-当前项目还没有注册页面。联调前先手动创建一个用户：
-
-```bash
-pixi run backend-create-user
-```
-
-脚本会交互式要求输入：
-- `username`
-- `password`
-
-### 3. 启动后端
-
-```bash
-pixi run backend-dev
-```
-
-默认地址：
-- `http://127.0.0.1:8000`
-
-健康检查：
-
-```bash
-curl http://127.0.0.1:8000/health
-```
-
-预期返回：
-
-```json
-{"status":"ok"}
-```
-
-### 4. 启动前端
-
-新开一个终端，在项目根目录执行：
-
-```bash
-pixi run frontend-dev
-```
-
-默认地址：
-- `http://127.0.0.1:5173`
-
-说明：
-- Vite 已代理 `/api` 和 `/health` 到 `http://127.0.0.1:8000`
-- 浏览器开发联调时不需要额外设置 `VITE_API_BASE`
-
-### 5. 联调路径
-
-建议按下面顺序验证：
-
-1. 打开前端登录页
-2. 使用刚创建的用户登录
-3. 进入任务列表页
-4. 进入“新建任务”页
-5. 选择 BED 与 GTF/GFF3 文件并提交
-6. 跳转到任务详情页
-7. 查看任务状态与结果预览
-
-## 常用命令
-
-```bash
-pixi run backend-dev
-pixi run backend-create-user
-pixi run frontend-dev
-pixi run backend-test
-pixi run frontend-build
-pixi run test
-```
-
-命令说明：
-- `backend-dev`：启动 FastAPI 开发服务
-- `backend-create-user`：创建本地登录用户
-- `frontend-dev`：启动 Vite 开发服务
-- `backend-test`：运行全部后端测试
-- `frontend-build`：执行前端构建校验
-- `test`：执行后端测试与前端构建校验
-
-## 联调约束
-
-- 后端默认允许 `http://127.0.0.1:5173` 和 `http://localhost:5173`
-- 前端所有请求都携带 `credentials: "include"`
-- 如果前后端分开部署，可以通过 `VITE_API_BASE` 指定后端地址
-- 如果需要自定义跨域来源，可以设置 `BED_ANNOTATOR_CORS_ORIGINS`，多个来源用逗号分隔
-
-## 验证记录
-
-当前已完成的验证：
+当前已验证：
 - `pixi run backend-test`
 - `pixi run frontend-build`
 - `pixi run test`
 
-最近一次验证预期：
-- 后端测试全部通过
-- 前端生产构建通过
-- 聚合测试任务通过
+最近一次结果：
+- 后端测试 `46 passed`
+- 前端构建通过
+- 聚合测试通过
