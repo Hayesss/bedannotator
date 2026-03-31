@@ -32,6 +32,10 @@ class Job(Base):
         default=JobStatus.QUEUED,
     )
     bed_file_id: Mapped[int | None] = mapped_column(ForeignKey("files.id"))
+    annotation_reference_id: Mapped[int | None] = mapped_column(
+        ForeignKey("annotation_references.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     annotation_file_id: Mapped[int | None] = mapped_column(ForeignKey("files.id"))
     result_file_id: Mapped[int | None] = mapped_column(ForeignKey("files.id"))
     summary_file_id: Mapped[int | None] = mapped_column(ForeignKey("files.id"))
